@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import re
 from .controller_support import *
 
 
 class ParametricControlMixin:
+    @staticmethod
     def _cmd_quote(text: object) -> str:
         return f'"{str(text).replace(chr(34), chr(39))}"'
 
@@ -220,6 +222,7 @@ class ParametricControlMixin:
             return str(result[0])
         return ""
 
+    @staticmethod
     def _normalized_connection(text: str) -> str:
         value = text.strip().strip("{}").lower()
         for prefix in ("lens_manager[1].components[components].", "components[1]."):
@@ -227,6 +230,7 @@ class ParametricControlMixin:
                 value = value[len(prefix):]
         return value
 
+    @classmethod
     def _connection_matches(cls, connection: str, data_access: str) -> bool:
         target = cls._normalized_connection(data_access)
         current = cls._normalized_connection(connection)
@@ -292,6 +296,7 @@ class ParametricControlMixin:
             return str(result[0])
         return ""
 
+    @staticmethod
     def _group_path_from_key_string(
         key_string: str,
         group_type: str,
@@ -402,6 +407,7 @@ class ParametricControlMixin:
         for group_path in group_templates:
             self.ensure_pickup_group_path(group_path)
 
+    @staticmethod
     def inferred_expression_group_path(name: str) -> tuple[str, ...]:
         if name in {"H_CF", "H_POL", "H_OCA", "H_basal", "H_grating"}:
             return ("各层厚度",)
@@ -463,6 +469,7 @@ class ParametricControlMixin:
             )
         return templates
 
+    @staticmethod
     def inferred_pickup_group_path(name: str, data_access: str = "") -> tuple[str, ...]:
         lower_name = name.lower()
         lower_access = data_access.lower()
@@ -523,6 +530,7 @@ class ParametricControlMixin:
                 pickup_expression=template.pickup_expression,
             )
 
+    @staticmethod
     def group_templates_source(name: str, templates: list[tuple[str, ...]]) -> str:
         if not templates:
             return f"{name}: list[tuple[str, ...]] = []"
@@ -532,6 +540,7 @@ class ParametricControlMixin:
         lines.append("]")
         return "\n".join(lines)
 
+    @staticmethod
     def numeric_parameter_templates_source(templates: list[NumericParameterTemplate]) -> str:
         if not templates:
             return "DEFAULT_NUMERIC_PARAMETER_TEMPLATES: list[NumericParameterTemplate] = []"
@@ -550,6 +559,7 @@ class ParametricControlMixin:
         lines.append("]")
         return "\n".join(lines)
 
+    @staticmethod
     def expression_templates_source(templates: list[ExpressionTemplate]) -> str:
         if not templates:
             return "DEFAULT_EXPRESSION_TEMPLATES: list[ExpressionTemplate] = []"
@@ -568,6 +578,7 @@ class ParametricControlMixin:
         lines.append("]")
         return "\n".join(lines)
 
+    @staticmethod
     def pickup_templates_source(templates: list[PickupTemplate]) -> str:
         if not templates:
             return "DEFAULT_PICKUP_TEMPLATES: list[PickupTemplate] = []"
@@ -588,6 +599,7 @@ class ParametricControlMixin:
         lines.append("]")
         return "\n".join(lines)
 
+    @classmethod
     def write_control_templates_to_source(
         cls,
         expression_group_templates: list[tuple[str, ...]],
@@ -676,6 +688,7 @@ class ParametricControlMixin:
                 return keystr
         return ""
 
+    @staticmethod
     def _to_lens_manager_data_access(component_key: str) -> str:
         prefix = "COMPONENTS[1]."
         if component_key.startswith(prefix):

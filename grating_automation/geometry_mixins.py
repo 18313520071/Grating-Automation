@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import math
 from .controller_support import *
 
 
@@ -58,6 +59,7 @@ class GeometryMixin:
         self.refresh_pointer()
         return name
 
+    @staticmethod
     def rotated_cover_size(width: float, height: float, gamma_degrees: float) -> tuple[float, float]:
         theta = math.radians(gamma_degrees)
         cos_theta = abs(math.cos(theta))
@@ -74,11 +76,13 @@ class GeometryMixin:
         raw_length = cover_height + 2.0 * margin
         return self.snap_grating_width_to_pitch(raw_width, grating.pitch), raw_length
 
+    @staticmethod
     def snap_grating_width_to_pitch(width: float, pitch: float) -> float:
         if pitch <= 0:
             return width
         return max(pitch, math.ceil(width / pitch) * pitch)
 
+    @staticmethod
     def grating_trim_margin(grating: GratingParams) -> float:
         diagonal_margin = math.hypot(grating.width, grating.length) * 0.02
         pitch_margin = grating.pitch * GRATING_TRIM_MARGIN_PITCHES
@@ -289,11 +293,13 @@ class GeometryMixin:
         self.message("Python created LCD grating model and parameter controls.")
         return LCDGratingModel(layers=layer_names, grating=grating_name)
 
+    @staticmethod
     def validate_layers(layers: list[LayerParams]) -> None:
         for layer in layers:
             if layer.width <= 0 or layer.height <= 0 or layer.thickness <= 0:
                 raise ValueError(f"{layer.label}: width, height and thickness must be positive")
 
+    @staticmethod
     def validate_grating(grating: GratingParams) -> None:
         if grating.pitch <= 0 or grating.height <= 0 or grating.width <= 0 or grating.length <= 0:
             raise ValueError("Grating pitch, height, width and length must be positive")

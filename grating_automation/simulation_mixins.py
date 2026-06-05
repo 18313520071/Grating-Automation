@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import math
 from .controller_support import *
 
 
@@ -142,6 +143,7 @@ class SimulationMixin:
                 return name
         return f"{base_name}_{start:02d}"
 
+    @staticmethod
     def ns_grid_display_color(index: int) -> str:
         colors = ("RED", "GREEN", "BLUE", "CYAN", "MAGENTA", "YELLOW", "WHITE")
         return colors[(max(1, int(index)) - 1) % len(colors)]
@@ -454,6 +456,7 @@ class SimulationMixin:
             data = result[1]
         return data
 
+    @staticmethod
     def _mesh_axis_value(min_value: float, max_value: float, count: int, index: int) -> float:
         return min_value + (index + 0.5) * (max_value - min_value) / max(1, count)
 
@@ -501,6 +504,7 @@ class SimulationMixin:
             "y_span": y_span,
         }
 
+    @staticmethod
     def smooth_profile(profile: list[float], half_window: int) -> list[float]:
         window = max(1, int(half_window))
         smoothed: list[float] = []
@@ -588,6 +592,7 @@ class SimulationMixin:
         periods = [centroids[index + 1]["x"] - centroids[index]["x"] for index in range(len(centroids) - 1)]
         return centroids, periods
 
+    @staticmethod
     def median_value(values: list[float]) -> float | None:
         if not values:
             return None
@@ -617,6 +622,7 @@ class SimulationMixin:
         subpix = self.parametric_numeric_value("subpix_x", 0.0192) or 0.0192
         return float(number) * float(subpix) * float(sc or 1.0)
 
+    @staticmethod
     def adjacent_beam_pair_from_centroids(centroids: list[dict[str, float]]) -> tuple[list[dict[str, float]], float | None]:
         if len(centroids) < 2:
             return [], None

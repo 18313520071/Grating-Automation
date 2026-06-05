@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import os
 from .controller_support import *
 from .geometry_mixins import GeometryMixin
 from .optical_mixins import OpticalModelMixin
@@ -31,11 +32,13 @@ class LightToolsLCDGrating(
         self.current_layers: dict[str, LayerParams] = {}
         self.current_grating: GratingParams | None = None
 
+    @staticmethod
     def _status_value(result) -> int:
         if isinstance(result, tuple):
             return int(result[0])
         return int(result)
 
+    @staticmethod
     def _out_value(result, fallback):
         if isinstance(result, tuple) and len(result) >= 2:
             return result[1]
@@ -96,6 +99,7 @@ class LightToolsLCDGrating(
             raise RuntimeError(f"Started LightTools PID {self.session_id}, but API attached to PID {server_id}")
         print(f"Connected to LightTools, PID = {pid}")
 
+    @staticmethod
     def lighttools_processes() -> list:
         processes = []
         for process in System.Diagnostics.Process.GetProcesses():
@@ -111,9 +115,11 @@ class LightToolsLCDGrating(
             pass
         return processes
 
+    @classmethod
     def lighttools_process_ids(cls) -> list[int]:
         return [int(process.Id) for process in cls.lighttools_processes()]
 
+    @classmethod
     def open_lighttools_sessions(cls) -> list[tuple[int, str]]:
         sessions: list[tuple[int, str]] = []
         for process in cls.lighttools_processes():
@@ -124,16 +130,19 @@ class LightToolsLCDGrating(
             sessions.append((int(process.Id), title))
         return sessions
 
+    @classmethod
     def open_lighttools_sessions_text(cls) -> str:
         sessions = cls.open_lighttools_sessions()
         if not sessions:
             return "No open LightTools sessions were found."
         return "\n".join(f"{pid}: {title or '(no title)'}" for pid, title in sessions)
 
+    @classmethod
     def single_open_lighttools_id(cls) -> int | None:
         sessions = cls.open_lighttools_sessions()
         return sessions[0][0] if len(sessions) == 1 else None
 
+    @staticmethod
     def process_title(pid: int) -> str:
         try:
             process = System.Diagnostics.Process.GetProcessById(int(pid))

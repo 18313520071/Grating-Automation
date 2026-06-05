@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import re
 from .controller_support import *
 
 
@@ -84,7 +85,8 @@ class OpticalModelMixin:
             "Green",
             "Blue",
         }
-        return {name for name in self.solid_names_with_keys() if name not in generated_names}
+        names = set(self.solid_names_with_keys()) | set(self.model_object_names_with_keys())
+        return {name for name in names if name not in generated_names}
 
     def surface_details_for_solid(self, solid_key: str) -> list[tuple[str, str]]:
         details: list[tuple[str, str]] = []
@@ -159,6 +161,36 @@ class OpticalModelMixin:
                 break
         return details
 
+    def zone_details_for_object(self, object_key: str) -> list[tuple[str, str, str]]:
+        details = self.surface_zone_details_for_solid(object_key)
+        if details:
+            return details
+        direct_details: list[tuple[str, str, str]] = []
+        for zone_filter in ("ZONE", "Zone"):
+            try:
+                zone_list, status = self.lt.DbList(object_key, zone_filter, 0)
+            except Exception:
+                continue
+            if int(status) != 0:
+                continue
+            try:
+                zone_count = int(self.lt.ListSize(zone_list, 0)[0])
+            except Exception:
+                continue
+            for zone_index in range(1, zone_count + 1):
+                try:
+                    zone_key = str(self.lt.ListAtPos(zone_list, zone_index, 0)[0])
+                except Exception:
+                    continue
+                try:
+                    zone_name = str(self.lt.DbGet(zone_key, "Name", 0, 0, 0)[0])
+                except Exception:
+                    zone_name = "BareSurface"
+                direct_details.append(("", zone_name or "BareSurface", zone_key))
+            if direct_details:
+                return direct_details
+        return []
+
     def surface_zone_names_for_solid(self, solid_key: str) -> list[tuple[str, str]]:
         pairs: list[tuple[str, str]] = []
         for surface_filter in ("Surface", "SURFACE"):
@@ -225,6 +257,7 @@ class OpticalModelMixin:
             )
         return ok
 
+    @staticmethod
     def normalized_lighttools_name(text: str) -> str:
         value = str(text or "").lower()
         value = re.sub(r"\.[0-9]+$", "", value)
@@ -303,18 +336,22 @@ class OpticalModelMixin:
         if not property_names:
             print("Warning: no LightTools model properties are available for name matching")
             return 0
-        solid_map = self.solid_names_with_keys()
+        object_map = self.solid_names_with_keys() | self.model_object_names_with_keys()
         modified = 0
         for solid_name in solid_names:
-            solid_key = solid_map.get(solid_name)
-            if not solid_key:
+            object_key = object_map.get(solid_name)
+            if not object_key:
                 continue
             property_name = self.matched_model_property_name(solid_name, property_names)
             if not property_name:
                 print(f"No same-name optical property matched imported part: {solid_name}")
                 continue
             zone_modified = 0
-            for _surface_name, _zone_name, zone_key in self.surface_zone_details_for_solid(solid_key):
+            zone_details = self.zone_details_for_object(object_key)
+            if not zone_details and self.set_zone_model_property(object_key, property_name):
+                modified += 1
+                zone_modified += 1
+            for _surface_name, _zone_name, zone_key in zone_details:
                 if self.set_zone_model_property(zone_key, property_name):
                     modified += 1
                     zone_modified += 1
@@ -467,14 +504,18 @@ class OpticalModelMixin:
     def apply_model_property_to_solids(self, solid_names: list[str] | set[str], property_name: str) -> int:
         if not property_name:
             return 0
-        solid_map = self.solid_names_with_keys()
+        object_map = self.solid_names_with_keys() | self.model_object_names_with_keys()
         modified = 0
         for solid_name in solid_names:
-            solid_key = solid_map.get(solid_name)
-            if not solid_key:
+            object_key = object_map.get(solid_name)
+            if not object_key:
                 continue
             zone_modified = 0
-            for _surface_name, _zone_name, zone_key in self.surface_zone_details_for_solid(solid_key):
+            zone_details = self.zone_details_for_object(object_key)
+            if not zone_details and self.set_zone_model_property(object_key, property_name):
+                modified += 1
+                zone_modified += 1
+            for _surface_name, _zone_name, zone_key in zone_details:
                 if self.set_zone_model_property(zone_key, property_name):
                     modified += 1
                     zone_modified += 1
@@ -484,6 +525,7 @@ class OpticalModelMixin:
         return modified
 
     def apply_named_or_role_optical_properties_to_solids(self, solid_names: list[str] | set[str], role: str) -> int:
+        self.load_project_resource_libraries()
         role = (role or "auto").strip().lower()
         if role in {"name", "named", "match", "absorbtion", "absorption"}:
             role = "auto"
@@ -492,22 +534,23 @@ class OpticalModelMixin:
 
         self.refresh_pointer()
         property_names = self.model_property_names()
-        if not property_names:
-            self.load_project_resource_libraries()
-            property_names = self.model_property_names()
-        solid_map = self.solid_names_with_keys()
+        object_map = self.solid_names_with_keys() | self.model_object_names_with_keys()
         unmatched: list[str] = []
         modified = 0
         for solid_name in solid_names:
-            solid_key = solid_map.get(solid_name)
-            if not solid_key:
+            object_key = object_map.get(solid_name)
+            if not object_key:
                 continue
             property_name = self.matched_model_property_name(solid_name, property_names)
             if not property_name:
                 unmatched.append(solid_name)
                 continue
             zone_modified = 0
-            for _surface_name, _zone_name, zone_key in self.surface_zone_details_for_solid(solid_key):
+            zone_details = self.zone_details_for_object(object_key)
+            if not zone_details and self.set_zone_model_property(object_key, property_name):
+                modified += 1
+                zone_modified += 1
+            for _surface_name, _zone_name, zone_key in zone_details:
                 if self.set_zone_model_property(zone_key, property_name):
                     modified += 1
                     zone_modified += 1
@@ -549,19 +592,23 @@ class OpticalModelMixin:
         after_objects = set(self.model_object_names_with_keys())
         imported = sorted(after_solids - before_solids)
         imported_objects = sorted(after_objects - before_objects)
-        modified = self.apply_named_or_role_optical_properties_to_solids(imported, role) if imported else 0
-        double_sided_configured = self.configure_double_sided_ray_tracing(sorted(set(imported) | set(imported_objects))) if (imported or imported_objects) else 0
+        imported_targets = sorted(set(imported) | set(imported_objects))
+        modified = self.apply_named_or_role_optical_properties_to_solids(imported_targets, role) if imported_targets else 0
+        double_sided_configured = self.configure_double_sided_ray_tracing(imported_targets) if imported_targets else 0
         self.repaint()
         print(
             f"Imported optical model {path.name}; role={role}; "
             f"new solids={len(imported)}; new objects={len(imported_objects)}; "
             f"optical zones modified={modified}; double-sided tracing configured={double_sided_configured}"
         )
-        return imported, modified
+        return imported_targets, modified
 
+    @staticmethod
     def project_directory() -> Path:
-        return Path(__file__).resolve().parent
+        # Resource folders live beside build_lighttools_model.py, one level above this package.
+        return Path(__file__).resolve().parent.parent
 
+    @classmethod
     def first_existing_resource_directory(cls, *names: str) -> Path | None:
         base = cls.project_directory()
         for name in names:
@@ -570,6 +617,7 @@ class OpticalModelMixin:
                 return path
         return None
 
+    @staticmethod
     def _nonempty_resource_files(directory: Path | None, suffixes: tuple[str, ...] = ()) -> list[Path]:
         if directory is None:
             return []
@@ -585,6 +633,7 @@ class OpticalModelMixin:
             files.append(path)
         return files
 
+    @staticmethod
     def optical_property_name_from_opr(path: Path) -> str:
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
@@ -598,6 +647,7 @@ class OpticalModelMixin:
             stem = stem.split(".", 1)[0]
         return stem or path.stem
 
+    @staticmethod
     def material_name_from_mat(path: Path) -> str:
         try:
             text = path.read_text(encoding="utf-8", errors="replace")

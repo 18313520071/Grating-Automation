@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import math
+import re
 from .controller_support import *
 
 
 class SourceMixin:
+    @staticmethod
     def source_full_key(source_name: str) -> str:
         return f"LENS_MANAGER[1].ILLUM_MANAGER[Illumination Manager].SOURCES[Source List].CUBE_SURFACE_SOURCE[{source_name}]"
 
@@ -122,6 +125,7 @@ class SourceMixin:
                     emitters.append((direct_key, candidate))
         return emitters
 
+    @staticmethod
     def _surface_name_variants(surface_name: str) -> set[str]:
         variants = {surface_name, surface_name.replace("Surface", " Surface"), surface_name.replace("Surface", "")}
         return {item.strip().lower() for item in variants if item.strip()}
@@ -189,22 +193,124 @@ class SourceMixin:
         except Exception:
             return '"' + str(value).replace('\\', '\\\\').replace('\"', '\\"') + '"'
 
+    def surface_grid_apodizer_key(self, emitter_key: str, source_name: str, surface_name: str) -> str:
+        grid_list, status = self.lt.DbList(emitter_key, "SURFACE_GRID_APODIZER", 0)
+        if int(status) != 0:
+            raise RuntimeError(f"Could not list SurfaceGridApodizer for {source_name}.{surface_name}, status={status}")
+        count = int(self.lt.ListSize(grid_list, 0)[0])
+        if count < 1:
+            raise RuntimeError(f"LightTools did not create a SurfaceGridApodizer for {source_name}.{surface_name}")
+        return str(self.lt.ListAtPos(grid_list, 1, 0)[0])
+
+    @staticmethod
+    def spatial_grid_text_encoding(file_path: Path) -> str:
+        sample = file_path.read_bytes()[:4096]
+        if sample.startswith((b"\xff\xfe", b"\xfe\xff")):
+            return "utf-16"
+        if b"\x00" in sample[:128]:
+            return "utf-16"
+        try:
+            sample.decode("utf-8-sig")
+            return "utf-8-sig"
+        except UnicodeDecodeError:
+            return "mbcs"
+
+    @staticmethod
+    def numeric_tokens_from_line(line: str) -> list[float] | None:
+        stripped = line.replace("\x00", "").strip()
+        if not stripped or stripped.startswith(("#", "//", ";")):
+            return []
+        try:
+            return [float(token) for token in stripped.split()]
+        except ValueError:
+            return None
+
+    def read_plain_numeric_grid_file(self, file_path: Path, encoding: str):
+        num_cols = None
+        num_rows = 0
+        value_min = math.inf
+        value_max = -math.inf
+
+        with file_path.open("r", encoding=encoding, errors="replace") as fh:
+            for line in fh:
+                values = self.numeric_tokens_from_line(line)
+                if values is None:
+                    raise ValueError(f"Spatial grid file contains a non-numeric data line: {line.strip()[:160]!r}")
+                if not values:
+                    continue
+                if num_cols is None:
+                    num_cols = len(values)
+                elif len(values) != num_cols:
+                    raise ValueError(
+                        f"Spatial grid plain numeric rows are not rectangular: "
+                        f"expected {num_cols} columns, got {len(values)}"
+                    )
+                num_rows += 1
+                value_min = min(value_min, min(values))
+                value_max = max(value_max, max(values))
+
+        if not num_cols or num_rows <= 0:
+            raise ValueError(f"Spatial grid file does not contain numeric grid data: {file_path}")
+
+        mesh = System.Array.CreateInstance(System.Double, int(num_cols), int(num_rows))
+        row = 0
+        with file_path.open("r", encoding=encoding, errors="replace") as fh:
+            for line in fh:
+                values = self.numeric_tokens_from_line(line)
+                if not values:
+                    continue
+                for col, value in enumerate(values):
+                    mesh[col, row] = value
+                row += 1
+
+        return {
+            "file": str(file_path),
+            "cols": int(num_cols),
+            "rows": int(num_rows),
+            "x_min": 0.0,
+            "y_min": 0.0,
+            "x_max": float(num_cols - 1),
+            "y_max": float(num_rows - 1),
+            "value_min": value_min,
+            "value_max": value_max,
+            "mesh": mesh,
+        }
+
     def read_surface_mesh_file(self, grid_file: str):
-        file_path = Path(grid_file)
+        file_path = Path(grid_file).expanduser().resolve()
         if not file_path.exists():
             raise FileNotFoundError(f"Spatial grid file was not found: {grid_file}")
 
         header_pattern = re.compile(
-            r"^MESH:\s+(\d+)\s+(\d+)\s+"
-            r"([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s*$"
+            r"^\ufeff?MESH\s*:\s+(\d+)\s+(\d+)\s+"
+            r"([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s*$",
+            re.IGNORECASE,
         )
-        with file_path.open("r", encoding="utf-8", errors="replace") as fh:
-            header = fh.readline().strip()
-            match = header_pattern.match(header)
+        encoding = self.spatial_grid_text_encoding(file_path)
+        with file_path.open("r", encoding=encoding, errors="replace") as fh:
+            header = ""
+            match = None
+            for line in fh:
+                candidate = line.replace("\x00", "").strip()
+                if not candidate or candidate.startswith(("#", "//", ";")):
+                    continue
+                header = candidate
+                match = header_pattern.match(header)
+                break
             if not match:
+                if self.numeric_tokens_from_line(header) is not None:
+                    mesh_info = self.read_plain_numeric_grid_file(file_path, encoding)
+                    print(
+                        f"Read plain numeric spatial grid file without MESH header: "
+                        f"{mesh_info['cols']} x {mesh_info['rows']}"
+                    )
+                    return mesh_info
+                shown_header = header[:160] if header else "<empty file or only blank/comment lines>"
                 raise ValueError(
-                    "Spatial grid file must start with: "
-                    "MESH: <columns> <rows> <xmin> <ymin> <xmax> <ymax>"
+                    "Spatial grid file could not be loaded through LightTools native file fields, "
+                    "and fallback SetMeshData requires either a MESH header or a rectangular numeric matrix. "
+                    "MESH header format: MESH: <columns> <rows> <xmin> <ymin> <xmax> <ymax>. "
+                    f"File: {file_path}. First data line: {shown_header!r}"
                 )
 
             num_cols = int(match.group(1))
@@ -222,37 +328,25 @@ class SourceMixin:
             value_min = math.inf
             value_max = -math.inf
             total_values = num_cols * num_rows
-            print(
-                f"Reading spatial MESH file {file_path}: "
-                f"{num_cols} x {num_rows}, bounds=({x_min}, {y_min}) - ({x_max}, {y_max})"
-            )
             for line in fh:
                 if row >= num_rows:
                     break
-                for token in line.split():
+                for token in line.replace("\x00", "").split():
                     value = float(token)
                     mesh[col, row] = value
-                    if value < value_min:
-                        value_min = value
-                    if value > value_max:
-                        value_max = value
+                    value_min = min(value_min, value)
+                    value_max = max(value_max, value)
                     col += 1
                     if col == num_cols:
                         col = 0
                         row += 1
-                        if row and row % 100 == 0:
-                            print(f"Read spatial grid rows: {row}/{num_rows}")
                         if row >= num_rows:
                             break
 
             read_values = row * num_cols + col
             if read_values != total_values:
-                raise ValueError(
-                    f"Spatial grid file ended early: read {read_values} values, expected {total_values}"
-                )
+                raise ValueError(f"Spatial grid file ended early: read {read_values} values, expected {total_values}")
 
-            # The MESH header bounds are recorded for diagnostics. LightTools exposes the apodizer
-            # dimensions and values through the API; its file-import bounds are not writable by DbSet.
             return {
                 "file": str(file_path),
                 "cols": num_cols,
@@ -266,14 +360,94 @@ class SourceMixin:
                 "mesh": mesh,
             }
 
-    def surface_grid_apodizer_key(self, emitter_key: str, source_name: str, surface_name: str) -> str:
-        grid_list, status = self.lt.DbList(emitter_key, "SURFACE_GRID_APODIZER", 0)
-        if int(status) != 0:
-            raise RuntimeError(f"Could not list SurfaceGridApodizer for {source_name}.{surface_name}, status={status}")
-        count = int(self.lt.ListSize(grid_list, 0)[0])
-        if count < 1:
-            raise RuntimeError(f"LightTools did not create a SurfaceGridApodizer for {source_name}.{surface_name}")
-        return str(self.lt.ListAtPos(grid_list, 1, 0)[0])
+    def import_surface_grid_mesh_data(self, grid_key: str, grid_file: str, label: str) -> bool:
+        mesh_info = self.read_surface_mesh_file(grid_file)
+        cols = int(mesh_info["cols"])
+        rows = int(mesh_info["rows"])
+        self._check(self.lt.DbSet(grid_key, "X_Dimension", cols, 0), f"Set {grid_key}.X_Dimension")
+        self._check(self.lt.DbSet(grid_key, "Y_Dimension", rows, 0), f"Set {grid_key}.Y_Dimension")
+        result = self.extended_ltapi().SetMeshData(grid_key, mesh_info["mesh"], cols, rows, "ValueAtUI")
+        self._check(result, f"SetMeshData {grid_key} ValueAtUI")
+        print(
+            f"Imported spatial grid into {label} via SetMeshData fallback: "
+            f"{cols} x {rows}, value range {mesh_info['value_min']:g}..{mesh_info['value_max']:g}, "
+            f"file bounds ({mesh_info['x_min']:g}, {mesh_info['y_min']:g}) - "
+            f"({mesh_info['x_max']:g}, {mesh_info['y_max']:g})"
+        )
+        return True
+
+    def set_grid_apodizer_file_path(self, grid_key: str, grid_file: str, label: str) -> bool:
+        file_path = str(Path(grid_file).expanduser().resolve())
+        mode_fields = (
+            "Data Source",
+            "DataSource",
+            "Input Method",
+            "InputMethod",
+            "Grid Source",
+            "GridSource",
+            "Source",
+        )
+        for field in mode_fields:
+            for value in ("File", "External File", "User File", "Text File"):
+                try:
+                    self.lt.DbSet(grid_key, field, value, 0, 0)
+                except Exception:
+                    pass
+
+        file_fields = (
+            "File",
+            "File Name",
+            "Filename",
+            "FileName",
+            "Input File",
+            "InputFile",
+            "Grid File",
+            "GridFile",
+            "Grid Filename",
+            "GridFilename",
+            "Mesh File",
+            "MeshFile",
+            "Data File",
+            "DataFile",
+            "Source File",
+            "SourceFile",
+            "User File",
+            "UserFile",
+            "Spatial Grid File",
+            "SpatialGridFile",
+        )
+        failures: list[str] = []
+        for field in file_fields:
+            try:
+                result = self.lt.DbSet(grid_key, field, file_path, 0, 0)
+                status = self._status_value(result)
+            except Exception as exc:
+                failures.append(f"{field}: {exc}")
+                continue
+            if status == 0:
+                self.refresh_pointer()
+                print(f"Imported spatial grid file for {label} via {field}: {file_path}")
+                return True
+            failures.append(f"{field}: status {status}")
+
+        quoted_key = self.lt_command_string(grid_key)
+        quoted_file = self.lt_command_string(file_path)
+        commands = (
+            f"ImportSurfaceGridApodizer {quoted_key} {quoted_file}",
+            f"ImportSurfaceGrid {quoted_key} {quoted_file}",
+            f"LoadSurfaceGrid {quoted_key} {quoted_file}",
+            f"LoadSurfaceGridFile {quoted_key} {quoted_file}",
+            f"LoadGridFile {quoted_key} {quoted_file}",
+        )
+        for command in commands:
+            if self.lt_command(command, f"Load spatial grid file for {label}", warn=False):
+                self.refresh_pointer()
+                print(f"Imported spatial grid file for {label} via command: {command}")
+                return True
+            failures.append(f"{command}: failed")
+
+        print("Warning: LightTools native spatial-grid file import attempts failed: " + "; ".join(failures[:8]))
+        return False
 
     def import_surface_grid_file_to_mesh(
         self,
@@ -282,23 +456,14 @@ class SourceMixin:
         emitter_key: str,
         grid_file: str,
     ) -> bool:
-        mesh_info = self.read_surface_mesh_file(grid_file)
+        file_path = Path(grid_file).expanduser().resolve()
+        if not file_path.exists():
+            raise FileNotFoundError(f"Spatial grid file was not found: {grid_file}")
         grid_key = self.surface_grid_apodizer_key(emitter_key, source_name, surface_name)
-        cols = int(mesh_info["cols"])
-        rows = int(mesh_info["rows"])
-
-        self._check(self.lt.DbSet(grid_key, "X_Dimension", cols, 0), f"Set {grid_key}.X_Dimension")
-        self._check(self.lt.DbSet(grid_key, "Y_Dimension", rows, 0), f"Set {grid_key}.Y_Dimension")
-
-        result = self.extended_ltapi().SetMeshData(grid_key, mesh_info["mesh"], cols, rows, "ValueAtUI")
-        self._check(result, f"SetMeshData {grid_key} ValueAtUI")
-        print(
-            f"Imported spatial grid into {source_name}.{surface_name}: "
-            f"{cols} x {rows}, value range {mesh_info['value_min']:g}..{mesh_info['value_max']:g}, "
-            f"file bounds ({mesh_info['x_min']:g}, {mesh_info['y_min']:g}) - "
-            f"({mesh_info['x_max']:g}, {mesh_info['y_max']:g})"
-        )
-        return True
+        label = f"{source_name}.{surface_name}"
+        if self.set_grid_apodizer_file_path(grid_key, str(file_path), label):
+            return True
+        return self.import_surface_grid_mesh_data(grid_key, str(file_path), label)
 
     def configure_source_spatial_grid(self, source_name: str, grid_file: str = "", surface_name: str = "RightSurface") -> bool:
         preferred_key = self.source_surface_emitter_key(source_name, surface_name)
@@ -329,6 +494,7 @@ class SourceMixin:
 
         return self.import_surface_grid_file_to_mesh(source_name, surface_name, emitter_key, grid_file)
 
+    @staticmethod
     def safe_lighttools_file_stem(value: str) -> str:
         stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(value).strip())
         return stem.strip("._") or "source"
@@ -456,12 +622,22 @@ class SourceMixin:
 
     def apply_rgb_source_grid_files(self, grid_files: dict[str, str]) -> list[str]:
         applied = []
+        failures = []
         for source_name, grid_file in grid_files.items():
             grid_file = (grid_file or "").strip()
             if not grid_file:
                 continue
-            self.configure_source_spatial_grid(source_name, grid_file, "RightSurface")
-            applied.append(source_name)
+            try:
+                self.configure_source_spatial_grid(source_name, grid_file, "RightSurface")
+                applied.append(source_name)
+            except Exception as exc:
+                failures.append(f"{source_name}: {exc}")
+                print(f"Warning: spatial grid import failed for {source_name}: {exc}")
+        if failures:
+            detail = "; ".join(failures)
+            if applied:
+                raise RuntimeError(f"Spatial grid import partially failed. Applied: {', '.join(applied)}. Failed: {detail}")
+            raise RuntimeError(f"Spatial grid import failed: {detail}")
         return applied
 
     def rgb_wavelength_summary(self) -> str:

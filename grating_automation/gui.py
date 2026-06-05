@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -854,20 +856,20 @@ def create_winforms_app(lt_exe: str):
                 return
             try:
                 grid_files = {
-                    self.source_name_for_channel(name): self.source_grid_file_by_channel(channel_key)
-                    for name, _wavelength, channel_key in self.selected_source_channels()
+                    self.source_name_for_channel(name): self.source_grid_file_by_channel(name.lower())
+                    for name, _wavelength in RGB_SOURCE_TEMPLATES
+                    if self.source_grid_file_by_channel(name.lower())
                 }
-                selected = {name: file_path for name, file_path in grid_files.items() if file_path}
-                if not selected:
-                    MessageBox.Show("Select at least one spatial grid file for the current channel mode", "Spatial grid file")
+                if not grid_files:
+                    MessageBox.Show("Select at least one Red/Green/Blue spatial grid file", "Spatial grid file")
                     return
-                self.status_label.Text = "Applying RGB channel spatial grid(s)..."
+                self.status_label.Text = "Applying selected RGB channel spatial grid(s)..."
                 self.log(
                     "Setting RightSurface spatial distribution = User Defined/Grid; "
-                    + "; ".join(f"{name}={Path(path).name}" for name, path in selected.items())
+                    + "; ".join(f"{name}={Path(path).name}" for name, path in grid_files.items())
                 )
                 Application.DoEvents()
-                applied_names = self.controller.apply_rgb_source_grid_files(selected)
+                applied_names = self.controller.apply_rgb_source_grid_files(grid_files)
                 self.status_label.Text = f"Applied spatial grid(s): {', '.join(applied_names)}"
                 self.log(self.status_label.Text)
             except Exception as exc:
