@@ -1,0 +1,19 @@
+#ORACAD Database File - Version 8.1
+#LightTools 9.0.0 
+#Build: 2020.02.21.1640.20174983 [x64]
+$ORAUserGlassInstanceObj create -> $ORAUserGlassInstanceObj_0
+{
+	setColor: "FOREGROUND";
+	setWidth: "1";
+	setLayerNumber: "1";
+	setName: "OCA_1";
+	$ORAConstantRefractiveIndexObj create -> $ORAConstantRefractiveIndexObj_0
+	{
+		setRefractiveIndex: 1.48;
+	} restoreIndexObj: $ORAConstantRefractiveIndexObj_0;
+restoreSerializedAbsorptionObj:
+ORAStartData;
+0000180000004f70746963616c44656e736974794162736f727074696f6e0100000000000000000000000000010100000001000000140000004f70746963616c2044656e7369747920446174610000000000010000000400010000000002000000010000000003000000000000000000000000003081400000000000000000
+ORAEndData;
+ORAReadForeignData;
+} ;

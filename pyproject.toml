@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "grating-automation"
+version = "1.0.0"
+description = "LCD 柱镜光栅自动化设计工具 — AI Agent + MCP Server"
+requires-python = ">=3.10"
+dependencies = [
+    "pythonnet>=3.0.0",
+    "mcp>=1.0.0",
+]
+
+[project.scripts]
+grating-mcp = "grating_automation.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["grating_automation*"]

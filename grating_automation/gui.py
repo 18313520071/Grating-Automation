@@ -16,19 +16,26 @@ from .templates import DEFAULT_EXPRESSION_TEMPLATES, DEFAULT_GRATING_MATERIAL, D
 def create_winforms_app(lt_exe: str):
     clr.AddReference("System.Drawing")
     clr.AddReference("System.Windows.Forms")
-    from System.Drawing import Point, Size
+    from System.Drawing import Color, Font, FontStyle, Pens, Point, Size, SolidBrush
     from System.Windows.Forms import (
         Application,
         Button,
         CheckBox,
         ComboBox,
+        AnchorStyles,
+        BorderStyle,
         ComboBoxStyle,
+        DockStyle,
+        FixedPanel,
         Form,
+        FormStartPosition,
         GroupBox,
         Label,
         MessageBox,
         OpenFileDialog,
+        Panel,
         ScrollBars,
+        SplitContainer,
         TabControl,
         TabPage,
         TextBox,
@@ -47,6 +54,8 @@ def create_winforms_app(lt_exe: str):
     ComboBoxClass = ComboBox
     GroupBoxClass = GroupBox
     LabelClass = Label
+    PanelClass = Panel
+    SplitContainerClass = SplitContainer
     TabControlClass = TabControl
     TabPageClass = TabPage
     TextBoxClass = TextBox
@@ -56,6 +65,8 @@ def create_winforms_app(lt_exe: str):
     ComboBox = lambda **properties: make_control(ComboBoxClass, **properties)
     GroupBox = lambda **properties: make_control(GroupBoxClass, **properties)
     Label = lambda **properties: make_control(LabelClass, **properties)
+    Panel = lambda **properties: make_control(PanelClass, **properties)
+    SplitContainer = lambda **properties: make_control(SplitContainerClass, **properties)
     TabControl = lambda **properties: make_control(TabControlClass, **properties)
     TabPage = lambda **properties: make_control(TabPageClass, **properties)
     TextBox = lambda **properties: make_control(TextBoxClass, **properties)
@@ -101,69 +112,109 @@ def create_winforms_app(lt_exe: str):
             self.log("实时日志窗口已启动")
 
         def _build_ui(self) -> None:
-            self.build_button = Button(Text="新建档案并创建LCD光栅模型", Location=Point(12, 12), Size=Size(190, 30))
+            self.StartPosition = FormStartPosition.CenterScreen
+            self.Font = Font("Microsoft YaHei UI", 9.0)
+
+            toolbar = Panel(Location=Point(0, 0), Size=Size(self.ClientSize.Width, 78))
+            toolbar.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right
+            self.toolbar = toolbar
+            self.Controls.Add(toolbar)
+
+            self.build_button = Button(Text="新建档案并创建LCD光栅模型", Location=Point(12, 10), Size=Size(190, 30))
             self.build_button.Click += self.rebuild_model
-            self.Controls.Add(self.build_button)
+            toolbar.Controls.Add(self.build_button)
 
-            self.apply_button = Button(Text="应用参数", Location=Point(214, 12), Size=Size(90, 30))
+            self.apply_button = Button(Text="应用参数", Location=Point(210, 10), Size=Size(78, 30))
             self.apply_button.Click += self.apply_panel_parameters
-            self.Controls.Add(self.apply_button)
+            toolbar.Controls.Add(self.apply_button)
 
-            self.reset_button = Button(Text="恢复默认", Location=Point(316, 12), Size=Size(80, 30))
+            self.reset_button = Button(Text="恢复默认", Location=Point(296, 10), Size=Size(76, 30))
             self.reset_button.Click += self.reset_defaults
-            self.Controls.Add(self.reset_button)
+            toolbar.Controls.Add(self.reset_button)
 
-            self.realtime_box = CheckBox(Text="实时应用", Checked=False, Location=Point(408, 16), Size=Size(86, 24))
-            self.Controls.Add(self.realtime_box)
+            self.realtime_box = CheckBox(Text="实时应用", Checked=False, Location=Point(380, 14), Size=Size(78, 24))
+            toolbar.Controls.Add(self.realtime_box)
 
-            self.Controls.Add(Label(Text="档案ID", Location=Point(510, 17), Size=Size(52, 22)))
-            self.document_id_box = ComboBox(Location=Point(566, 14), Size=Size(190, 24))
+            toolbar.Controls.Add(Label(Text="档案", Location=Point(466, 15), Size=Size(38, 22)))
+            self.document_id_box = ComboBox(Location=Point(508, 12), Size=Size(170, 24))
             self.document_id_box.DropDownStyle = ComboBoxStyle.DropDownList
-            self.document_id_box.DropDownWidth = 320
-            self.Controls.Add(self.document_id_box)
+            self.document_id_box.DropDownWidth = 420
+            toolbar.Controls.Add(self.document_id_box)
 
-            self.connect_existing_button = Button(Text="\u8fde\u63a5\u73b0\u6709\u6863\u6848", Location=Point(766, 12), Size=Size(112, 30))
+            self.connect_existing_button = Button(Text="连接现有档案", Location=Point(686, 10), Size=Size(108, 30))
             self.connect_existing_button.Click += self.connect_existing_document
-            self.Controls.Add(self.connect_existing_button)
+            toolbar.Controls.Add(self.connect_existing_button)
 
-            self.detect_sessions_button = Button(Text="\u8bc6\u522b\u6863\u6848ID", Location=Point(888, 12), Size=Size(100, 30))
+            self.detect_sessions_button = Button(Text="识别档案", Location=Point(802, 10), Size=Size(90, 30))
             self.detect_sessions_button.Click += self.detect_open_documents
-            self.Controls.Add(self.detect_sessions_button)
- 
+            toolbar.Controls.Add(self.detect_sessions_button)
 
-            self.status_label = Label(Text="Not connected to LightTools", Location=Point(12, 50), Size=Size(980, 22))
-            self.Controls.Add(self.status_label)
+            self.status_label = Label(Text="Not connected to LightTools", Location=Point(14, 48), Size=Size(990, 22))
+            self.status_label.Anchor = AnchorStyles.Left | AnchorStyles.Top
+            toolbar.Controls.Add(self.status_label)
 
-            tabs = TabControl(Location=Point(12, 80), Size=Size(1000, 620))
-            self.Controls.Add(tabs)
-            parameter_tab = TabPage(Text="\u53c2\u6570\u63a7\u5236\u5efa\u6a21")
-            simulation_tab = TabPage(Text="\u5149\u6805\u4eff\u771f")
-            db_tab = TabPage(Text="\u9ad8\u7ea7DbSet")
-            log_tab = TabPage(Text="\u5b9e\u65f6\u65e5\u5fd7")
-            tabs.TabPages.Add(parameter_tab)
-            tabs.TabPages.Add(simulation_tab)
-            tabs.TabPages.Add(db_tab)
-            tabs.TabPages.Add(log_tab)
+            self.tabs = TabControl(Location=Point(0, 78), Size=Size(self.ClientSize.Width, max(1, self.ClientSize.Height - 78)))
+            self.tabs.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom
+            self.Controls.Add(self.tabs)
+            parameter_tab = TabPage(Text="参数控制建模")
+            simulation_tab = TabPage(Text="光栅分析模块")
+            db_tab = TabPage(Text="高级DbSet")
+            log_tab = TabPage(Text="实时日志")
+            self.tabs.TabPages.Add(parameter_tab)
+            self.tabs.TabPages.Add(simulation_tab)
+            self.tabs.TabPages.Add(db_tab)
+            self.tabs.TabPages.Add(log_tab)
+            self.Resize += self.resize_main_layout
+
+            parameter_tab.AutoScroll = False
+            simulation_tab.AutoScroll = True
+            db_tab.AutoScroll = True
 
             self._add_parameter_controls(parameter_tab)
             self._add_simulation_controls(simulation_tab)
             self._add_db_controls(db_tab)
             self._add_log_window(log_tab)
 
+        def resize_main_layout(self, _sender=None, _event=None) -> None:
+            if hasattr(self, "toolbar"):
+                self.toolbar.Size = Size(max(1, self.ClientSize.Width), 78)
+            if hasattr(self, "tabs"):
+                self.tabs.Location = Point(0, 78)
+                self.tabs.Size = Size(max(1, self.ClientSize.Width), max(1, self.ClientSize.Height - 78))
+            if hasattr(self, "parameter_action_panel") and hasattr(self, "tabs"):
+                selected_tab = self.tabs.TabPages[0]
+                action_height = 52
+                self.parameter_action_panel.Location = Point(0, 0)
+                self.parameter_action_panel.Size = Size(max(1, selected_tab.ClientSize.Width), action_height)
+                if hasattr(self, "parameter_split"):
+                    self.parameter_split.Location = Point(0, action_height)
+                    self.parameter_split.Size = Size(max(1, selected_tab.ClientSize.Width), max(1, selected_tab.ClientSize.Height - action_height))
+            if hasattr(self, "parameter_split"):
+                width = self.parameter_split.Width
+                if width > 760:
+                    right_width = min(460, max(360, width // 3))
+                    splitter = max(560, width - right_width)
+                    splitter = min(splitter, width - 330)
+                    if splitter > 0:
+                        self.parameter_split.SplitterDistance = splitter
+            if hasattr(self, "grating_visual_parent"):
+                self.resize_grating_visualization(self.grating_visual_parent, None)
 
         def _add_log_window(self, parent) -> None:
+            clear_panel = Panel(Dock=DockStyle.Bottom, Height=42)
+            parent.Controls.Add(clear_panel)
+            clear_button = Button(Text="清空日志", Location=Point(12, 7), Size=Size(90, 28))
+            clear_button.Click += self.clear_log
+            clear_panel.Controls.Add(clear_button)
+
             self.log_box = TextBox(
-                Location=Point(14, 14),
-                Size=Size(952, 530),
+                Dock=DockStyle.Fill,
                 Multiline=True,
                 ReadOnly=True,
                 ScrollBars=ScrollBars.Vertical,
                 WordWrap=False,
             )
             parent.Controls.Add(self.log_box)
-            clear_button = Button(Text="\u6e05\u7a7a\u65e5\u5fd7", Location=Point(14, 558), Size=Size(90, 30))
-            clear_button.Click += self.clear_log
-            parent.Controls.Add(clear_button)
 
         def install_log_redirect(self) -> None:
             sys.stdout = UILogWriter(self, self.original_stdout)
@@ -191,7 +242,7 @@ def create_winforms_app(lt_exe: str):
         def _parameter_group_definitions(self) -> list[tuple[str, list[str], list[str]]]:
             return [
                 ("Pitch\u53c2\u6570", ["sc", "numberofsubpixel"], []),
-                ("LCD\u89c4\u683c", ["LCD_X", "LCD_Y", "subpix_x", "subpix_y", "resolution_x", "resolution_y"], []),
+                ("LCD\u89c4\u683c", ["LCD_X", "LCD_Y", "subpix_x", "subpix_y"], []),
                 ("\u5404\u5c42\u539a\u5ea6", ["H_CF", "H_POL", "H_OCA", "H_basal", "H_grating"], []),
                 ("R_\u67f1\u955c\u5149\u6805\u534a\u5f84", ["R"], []),
                 ("xtrans_x\u5411\u504f\u79fb", ["xtrans"], []),
@@ -202,18 +253,46 @@ def create_winforms_app(lt_exe: str):
             self.parameter_boxes = {}
             self.expression_boxes = {}
             self.display_boxes = {}
+
+            action_panel = Panel(Location=Point(0, 0), Size=Size(parent.ClientSize.Width, 52))
+            action_panel.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right
+            parent.Controls.Add(action_panel)
+            self.parameter_action_panel = action_panel
+
+            self.parameter_apply_button = Button(Text="应用参数到LightTools", Location=Point(14, 10), Size=Size(150, 30))
+            self.parameter_apply_button.Click += self.apply_panel_parameters
+            action_panel.Controls.Add(self.parameter_apply_button)
+
+            split = SplitContainer(Location=Point(0, 52), Size=Size(parent.ClientSize.Width, max(1, parent.ClientSize.Height - 52)))
+            split.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom
+            split.SplitterDistance = 610
+            split.FixedPanel = FixedPanel.Panel2
+            parent.Controls.Add(split)
+            self.parameter_split = split
+            split.SizeChanged += self.resize_main_layout
+            action_panel.BringToFront()
+
+            input_panel = Panel(Dock=DockStyle.Fill, AutoScroll=True)
+            input_panel.AutoScrollMinSize = Size(0, 980)
+            split.Panel1.Controls.Add(input_panel)
+            self.parameter_input_panel = input_panel
+
+            visual_panel = Panel(Dock=DockStyle.Fill, AutoScroll=True)
+            split.Panel2.Controls.Add(visual_panel)
+
             layout = [
-                (14, 12, 470, 165),
-                (494, 12, 470, 150),
-                (14, 190, 470, 150),
-                (494, 174, 470, 85),
-                (494, 270, 470, 85),
-                (494, 366, 470, 85),
+                (14, 12, 550, 176),
+                (14, 200, 550, 236),
+                (14, 448, 550, 204),
+                (14, 664, 550, 92),
+                (14, 768, 550, 92),
+                (14, 872, 550, 92),
             ]
             for index, (title, numeric_names, expression_names) in enumerate(self._parameter_group_definitions()):
                 left, top, width, height = layout[index]
                 group = GroupBox(Text=title, Location=Point(left, top), Size=Size(width, height))
-                parent.Controls.Add(group)
+                group.Anchor = AnchorStyles.Left | AnchorStyles.Top
+                input_panel.Controls.Add(group)
                 row = 24
                 available_numeric = {template.name for template in DEFAULT_NUMERIC_PARAMETER_TEMPLATES}
                 available_expressions = {template.name for template in DEFAULT_EXPRESSION_TEMPLATES}
@@ -222,20 +301,33 @@ def create_winforms_app(lt_exe: str):
                         continue
                     template = numeric_template_by_name(name)
                     label_text = name if not template.description else f"{name}  {template.description}"
-                    group.Controls.Add(Label(Text=label_text, Location=Point(16, row + 3), Size=Size(300, 22)))
-                    box = TextBox(Text=f"{template.value:.12g}", Location=Point(width - 130, row), Size=Size(90, 24))
+                    label = Label(Text=label_text, Location=Point(16, row + 3), Size=Size(width - 155, 22))
+                    label.Anchor = AnchorStyles.Left | AnchorStyles.Top
+                    group.Controls.Add(label)
+                    box = TextBox(Text=f"{template.value:.12g}", Location=Point(width - 122, row), Size=Size(92, 24))
+                    box.Anchor = AnchorStyles.Top | AnchorStyles.Left
                     box.TextChanged += self.schedule_parameter_apply
                     group.Controls.Add(box)
                     self.parameter_boxes[name] = box
                     row += 32
-                if title.startswith("Pitch"):
-                    display_formulas = {
-                        "lenthofpixel": "lenthofpixel = numberofsubpixel*subpix_x",
-                        "pitch": "pitch = lenthofpixel*sc",
-                    }
+                if title.startswith("Pitch") or title.startswith("LCD"):
+                    display_formulas = {}
+                    if title.startswith("Pitch"):
+                        display_formulas.update({
+                            "lenthofpixel": "lenthofpixel = numberofsubpixel*subpix_x",
+                            "pitch": "pitch = lenthofpixel*sc",
+                        })
+                    if title.startswith("LCD"):
+                        display_formulas.update({
+                            "resolution_x": "resolution_x = LCD_X/subpix_x",
+                            "resolution_y": "resolution_y = LCD_Y/subpix_y",
+                        })
                     for display_name, formula_text in display_formulas.items():
-                        group.Controls.Add(Label(Text=formula_text, Location=Point(16, row + 3), Size=Size(300, 22)))
-                        display_box = TextBox(Text="", Location=Point(width - 130, row), Size=Size(90, 24))
+                        label = Label(Text=formula_text, Location=Point(16, row + 3), Size=Size(width - 155, 22))
+                        label.Anchor = AnchorStyles.Left | AnchorStyles.Top
+                        group.Controls.Add(label)
+                        display_box = TextBox(Text="", Location=Point(width - 122, row), Size=Size(92, 24))
+                        display_box.Anchor = AnchorStyles.Top | AnchorStyles.Left
                         display_box.ReadOnly = True
                         group.Controls.Add(display_box)
                         self.display_boxes[display_name] = display_box
@@ -245,19 +337,167 @@ def create_winforms_app(lt_exe: str):
                         continue
                     template = expression_template_by_name(name)
                     label_text = name if not template.description else f"{name}  {template.description}"
-                    group.Controls.Add(Label(Text=label_text, Location=Point(16, row + 3), Size=Size(205, 22)))
-                    box = TextBox(Text=template.expression, Location=Point(225, row), Size=Size(width - 265, 24))
+                    group.Controls.Add(Label(Text=label_text, Location=Point(16, row + 3), Size=Size(180, 22)))
+                    box = TextBox(Text=template.expression, Location=Point(205, row), Size=Size(width - 235, 24))
+                    box.Anchor = AnchorStyles.Left | AnchorStyles.Top
                     box.TextChanged += self.schedule_parameter_apply
                     group.Controls.Add(box)
                     self.expression_boxes[name] = box
                     row += 32
 
-            apply_button = Button(Text="应用参数到LightTools", Location=Point(14, 560), Size=Size(150, 30))
-            apply_button.Click += self.apply_panel_parameters
-            parent.Controls.Add(apply_button)
+
+            self._add_grating_visualization(visual_panel)
+
+        def _add_grating_visualization(self, parent) -> None:
+            self.grating_visual_parent = parent
+            title = Label(Text="LCD/光栅结构预览", Location=Point(14, 14), Size=Size(360, 26))
+            title.Font = Font(self.Font, FontStyle.Bold)
+            title.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right
+            parent.Controls.Add(title)
+            self.grating_visual_title = title
+
+            self.grating_preview_panel = Panel(Location=Point(14, 46), Size=Size(370, 260))
+            self.grating_preview_panel.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right
+            self.grating_preview_panel.BorderStyle = BorderStyle.FixedSingle
+            self.grating_preview_panel.BackColor = Color.White
+            self.grating_preview_panel.Paint += self.paint_grating_preview
+            self.grating_preview_panel.Resize += self.invalidate_grating_preview
+            parent.Controls.Add(self.grating_preview_panel)
+
+            self.grating_summary_box = TextBox(
+                Location=Point(14, 320),
+                Size=Size(370, 250),
+                Multiline=True,
+                ReadOnly=True,
+                ScrollBars=ScrollBars.Vertical,
+                WordWrap=False,
+            )
+            self.grating_summary_box.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Bottom
+            parent.Controls.Add(self.grating_summary_box)
+            parent.Resize += self.resize_grating_visualization
+            self.resize_grating_visualization(parent, None)
+
+        def resize_grating_visualization(self, sender, _event) -> None:
+            width = max(300, sender.ClientSize.Width - 28)
+            height = max(560, sender.ClientSize.Height - 20)
+            if hasattr(self, "grating_visual_title"):
+                self.grating_visual_title.Size = Size(width, 26)
+            if hasattr(self, "grating_preview_panel"):
+                preview_height = max(220, min(330, height // 2))
+                self.grating_preview_panel.Size = Size(width, preview_height)
+            if hasattr(self, "grating_summary_box"):
+                summary_top = self.grating_preview_panel.Bottom + 14
+                self.grating_summary_box.Location = Point(14, summary_top)
+                self.grating_summary_box.Size = Size(width, max(180, height - summary_top - 6))
+            self.invalidate_grating_preview()
+
+        def invalidate_grating_preview(self, _sender=None, _event=None) -> None:
+            if hasattr(self, "grating_preview_panel"):
+                self.grating_preview_panel.Invalidate()
+
+        def grating_visual_rows(self) -> list[tuple[str, float, float, Color]]:
+            try:
+                layers = self.read_layers_from_ui()
+                colors = [
+                    Color.FromArgb(108, 166, 255),
+                    Color.FromArgb(118, 210, 150),
+                    Color.FromArgb(255, 205, 102),
+                    Color.FromArgb(190, 160, 230),
+                ]
+                rows = [(layer.label, layer.z, layer.thickness, colors[index]) for index, layer in enumerate(layers)]
+                rows.append(("Grating texture", grating_bottom_z(layers), self.parameter_value("H_grating", 0.001), Color.FromArgb(255, 135, 110)))
+                return rows
+            except Exception:
+                return []
+
+        def paint_grating_preview(self, sender, event) -> None:
+            rows = self.grating_visual_rows()
+            g = event.Graphics
+            g.Clear(Color.White)
+            width = max(1, sender.ClientSize.Width)
+            height = max(1, sender.ClientSize.Height)
+            if not rows:
+                g.DrawString("参数未完整，无法生成预览", self.Font, SolidBrush(Color.DimGray), 14, 14)
+                return
+
+            margin_left = 18
+            margin_top = 18
+            stack_width = max(80, width - 190)
+            stack_height = max(100, height - 44)
+            total = sum(max(0.0005, item[2]) for item in rows)
+            y_bottom = margin_top + stack_height
+            min_px = 12
+            used = 0
+            rects = []
+            for name, z, thickness, color in rows:
+                h = max(min_px, int(stack_height * max(0.0005, thickness) / total))
+                used += h
+                rects.append([name, z, thickness, color, h])
+            if used > stack_height:
+                scale = stack_height / float(used)
+                for item in rects:
+                    item[4] = max(6, int(item[4] * scale))
+
+            y = y_bottom
+            for name, z, thickness, color, h in rects:
+                y -= h
+                brush = SolidBrush(color)
+                g.FillRectangle(brush, margin_left, y, stack_width, h)
+                g.DrawRectangle(Pens.DimGray, margin_left, y, stack_width, h)
+                g.DrawString(f"{name}  H={thickness:.6g}", self.Font, SolidBrush(Color.Black), margin_left + 8, y + max(1, h // 2 - 8))
+                g.DrawString(f"Z={z:.6g}", self.Font, SolidBrush(Color.DimGray), margin_left + stack_width + 10, y + max(1, h // 2 - 8))
+
+            lcd_x = self.parameter_value("LCD_X", 110.59)
+            lcd_y = self.parameter_value("LCD_Y", 62.208)
+            theta = self.parameter_value("THETA", 0.0)
+            pitch = self.computed_pitch()
+            g.DrawString(f"AA: {lcd_x:.4g} x {lcd_y:.4g} mm", self.Font, SolidBrush(Color.Black), margin_left, 2)
+            g.DrawString(f"Pitch: {pitch:.6g} mm   Theta/Gamma: {theta:.6g} deg", self.Font, SolidBrush(Color.Black), margin_left, height - 20)
+
+        def grating_visual_summary(self) -> str:
+            lines = []
+            try:
+                layers = self.read_layers_from_ui()
+                lcd_x = self.parameter_value("LCD_X", 110.59)
+                lcd_y = self.parameter_value("LCD_Y", 62.208)
+                lines.append("LCD AA\u533a")
+                lines.append(f"  \u957f x \u5bbd: {lcd_x:.6g} x {lcd_y:.6g} mm")
+                lines.append(f"  分辨率: {self.parameter_value('resolution_x', 5760) / 3.0:.0f} x {self.parameter_value('resolution_y', 1080):.0f} (大像素)")
+                lines.append(f"  子像素数量: {self.parameter_value('resolution_x', 5760):.0f} x {self.parameter_value('resolution_y', 1080):.0f}")
+                lines.append(f"  子像素: {self.parameter_value('subpix_x', 0.0192):.6g} x {self.parameter_value('subpix_y', 0.0576):.6g} mm")
+                lines.append("")
+                lines.append("周期与纹理")
+                lines.append(f"  numberofsubpixel: {self.parameter_value('numberofsubpixel', 8):.6g}")
+                lines.append(f"  sc: {self.parameter_value('sc', 1.0):.6g}")
+                lines.append(f"  lenthofpixel: {self.computed_lenthofpixel():.9g} mm")
+                lines.append(f"  pitch: {self.computed_pitch():.9g} mm")
+                lines.append(f"  R: {self.parameter_value('R', 0.37):.6g} mm")
+                lines.append(f"  xtrans: {self.parameter_value('xtrans', 0.11):.6g} mm")
+                lines.append(f"  Theta/Gamma: {self.parameter_value('THETA', 0):.6g} deg")
+                lines.append("")
+                lines.append("贴合层叠结构")
+                for layer in layers:
+                    lines.append(f"  {layer.entity_name}: Z={layer.z:.9g}, H={layer.thickness:.9g}, W={layer.width:.6g}, Ht={layer.height:.6g}")
+                pitch = max(self.computed_pitch(), 1e-9)
+                grating_z = grating_bottom_z(layers)
+                grating_height = self.parameter_value("H_grating", 0.001)
+                grating_width = max(layer.width for layer in layers)
+                grating_count = max(1, math.ceil(grating_width / pitch))
+                lines.append(f"  LCD_05_Grating: Z={grating_z:.9g}, H={grating_height:.9g}, count\u2248{grating_count}")
+                lines.append("")
+                lines.append(f"总厚度: {grating_z + grating_height:.9g} mm")
+            except Exception as exc:
+                lines.append(f"预览暂不可用: {exc}")
+            return "\r\n".join(lines)
+
+        def update_grating_visualization(self) -> None:
+            if hasattr(self, "grating_summary_box"):
+                self.grating_summary_box.Text = self.grating_visual_summary()
+            self.invalidate_grating_preview()
 
         def _add_simulation_controls(self, parent) -> None:
             self.simulation_boxes = {}
+            parent.AutoScrollMinSize = Size(0, 720)
 
             param_group = GroupBox(
                 Text="\u4eff\u771f\u53c2\u6570",
@@ -312,7 +552,7 @@ def create_winforms_app(lt_exe: str):
             source_group = GroupBox(
                 Text="RGB AA tile surface sources",
                 Location=Point(14, 260),
-                Size=Size(430, 260),
+                Size=Size(430, 292),
             )
             parent.Controls.Add(source_group)
             source_group.Controls.Add(Label(Text="Template: Red 610nm / Green 510nm / Blue 470nm", Location=Point(18, 24), Size=Size(380, 22)))
@@ -345,7 +585,7 @@ def create_winforms_app(lt_exe: str):
                 grid_browse_button.Click += getattr(self, f"browse_source_spatial_grid_file_{channel_key}")
                 source_group.Controls.Add(grid_browse_button)
 
-            apply_grid_button = Button(Text="Apply grid(s)", Location=Point(260, 232), Size=Size(140, 24))
+            apply_grid_button = Button(Text="Apply grid(s)", Location=Point(260, 244), Size=Size(140, 26))
             apply_grid_button.Click += self.apply_source_spatial_grid_file
             source_group.Controls.Add(apply_grid_button)
 
@@ -383,8 +623,8 @@ def create_winforms_app(lt_exe: str):
 
             model_group = GroupBox(
                 Text="\u5149\u8def\u6a21\u578b\u5bfc\u5165/\u89d2\u8272",
-                Location=Point(14, 500),
-                Size=Size(950, 95),
+                Location=Point(14, 562),
+                Size=Size(950, 118),
             )
             parent.Controls.Add(model_group)
             model_group.Controls.Add(Label(Text="CATPart/STP", Location=Point(18, 30), Size=Size(85, 22)))
@@ -1038,6 +1278,8 @@ def create_winforms_app(lt_exe: str):
             values = {name: box.Text.strip() for name, box in self.expression_boxes.items()}
             values["lenthofpixel"] = "numberofsubpixel*subpix_x"
             values["pitch"] = "lenthofpixel*sc"
+            values["resolution_x"] = "LCD_X/subpix_x"
+            values["resolution_y"] = "LCD_Y/subpix_y"
             return values
 
         def computed_lenthofpixel(self) -> float:
@@ -1046,17 +1288,40 @@ def create_winforms_app(lt_exe: str):
         def computed_pitch(self) -> float:
             return self.computed_lenthofpixel() * self.parameter_value("sc", 1.0012)
 
+        def computed_resolution_x(self) -> float:
+            subpix_x = self.parameter_value("subpix_x", 0.0192)
+            return self.parameter_value("LCD_X", 110.59) / subpix_x if abs(subpix_x) > 1e-12 else 0.0
+
+        def computed_resolution_y(self) -> float:
+            subpix_y = self.parameter_value("subpix_y", 0.0576)
+            return self.parameter_value("LCD_Y", 62.208) / subpix_y if abs(subpix_y) > 1e-12 else 0.0
+
         def update_display_values(self) -> None:
             if "lenthofpixel" in self.display_boxes:
                 self.display_boxes["lenthofpixel"].Text = f"{self.computed_lenthofpixel():.12g}"
             if "pitch" in self.display_boxes:
                 self.display_boxes["pitch"].Text = f"{self.computed_pitch():.12g}"
+            if "resolution_x" in self.display_boxes:
+                self.display_boxes["resolution_x"].Text = f"{self.computed_resolution_x():.12g}"
+            if "resolution_y" in self.display_boxes:
+                self.display_boxes["resolution_y"].Text = f"{self.computed_resolution_y():.12g}"
+            self.update_grating_visualization()
 
         def parameter_value(self, name: str, default: float = 0.0) -> float:
             try:
-                return float(self.parameter_boxes[name].Text)
+                if name in self.parameter_boxes:
+                    return float(self.parameter_boxes[name].Text)
+                if name == "lenthofpixel":
+                    return self.computed_lenthofpixel()
+                if name == "pitch":
+                    return self.computed_pitch()
+                if name == "resolution_x":
+                    return self.computed_resolution_x()
+                if name == "resolution_y":
+                    return self.computed_resolution_y()
             except Exception:
                 return default
+            return default
 
         def evaluated_parameter_expression(self, expression: str, fallback: float = 0.0) -> float:
             return evaluate_parameter_expression(expression, self.read_numeric_parameters_from_ui(), fallback)

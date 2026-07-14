@@ -1,0 +1,335 @@
+#ORACAD Database File - Version 8.1
+#LightTools 9.0.0 
+#Build: 2020.02.21.1640.20174983 [x64]
+$ORAUserGlassInstanceObj create -> $ORAUserGlassInstanceObj_0
+{
+	setColor: "FOREGROUND";
+	setWidth: "1";
+	setLayerNumber: "1";
+	setName: "grating";
+	$ORAInterpolatedIndexObj create -> $ORAInterpolatedIndexObj_0
+	{
+		$ORAHartmannInterpolationObj create -> $ORAHartmannInterpolationObj_0
+		{
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_0
+			{
+				changeWavln: 699.907898;
+				changeIndex: 1.524942;
+			} addPoint: $ORAWaveIndexAssocObj_0;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_1
+			{
+				changeWavln: 690.322388;
+				changeIndex: 1.525291;
+			} addPoint: $ORAWaveIndexAssocObj_1;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_2
+			{
+				changeWavln: 679.99054;
+				changeIndex: 1.525684;
+			} addPoint: $ORAWaveIndexAssocObj_2;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_3
+			{
+				changeWavln: 669.6492919999999;
+				changeIndex: 1.526094;
+			} addPoint: $ORAWaveIndexAssocObj_3;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_4
+			{
+				changeWavln: 660.038147;
+				changeIndex: 1.526493;
+			} addPoint: $ORAWaveIndexAssocObj_4;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_5
+			{
+				changeWavln: 649.678406;
+				changeIndex: 1.526942;
+			} addPoint: $ORAWaveIndexAssocObj_5;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_6
+			{
+				changeWavln: 640.049988;
+				changeIndex: 1.527378;
+			} addPoint: $ORAWaveIndexAssocObj_6;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_7
+			{
+				changeWavln: 629.671509;
+				changeIndex: 1.52787;
+			} addPoint: $ORAWaveIndexAssocObj_7;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_8
+			{
+				changeWavln: 620.025513;
+				changeIndex: 1.528348;
+			} addPoint: $ORAWaveIndexAssocObj_8;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_9
+			{
+				changeWavln: 610.3709720000001;
+				changeIndex: 1.528849;
+			} addPoint: $ORAWaveIndexAssocObj_9;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_10
+			{
+				changeWavln: 599.964111;
+				changeIndex: 1.529415;
+			} addPoint: $ORAWaveIndexAssocObj_10;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_11
+			{
+				changeWavln: 590.291626;
+				changeIndex: 1.529967;
+			} addPoint: $ORAWaveIndexAssocObj_11;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_12
+			{
+				changeWavln: 579.865417;
+				changeIndex: 1.530592;
+			} addPoint: $ORAWaveIndexAssocObj_12;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_13
+			{
+				changeWavln: 570.174866;
+				changeIndex: 1.531203;
+			} addPoint: $ORAWaveIndexAssocObj_13;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_14
+			{
+				changeWavln: 559.729065;
+				changeIndex: 1.531895;
+			} addPoint: $ORAWaveIndexAssocObj_14;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_15
+			{
+				changeWavln: 550.020386;
+				changeIndex: 1.532572;
+			} addPoint: $ORAWaveIndexAssocObj_15;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_16
+			{
+				changeWavln: 540.302917;
+				changeIndex: 1.533285;
+			} addPoint: $ORAWaveIndexAssocObj_16;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_17
+			{
+				changeWavln: 529.828186;
+				changeIndex: 1.534095;
+			} addPoint: $ORAWaveIndexAssocObj_17;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_18
+			{
+				changeWavln: 520.092651;
+				changeIndex: 1.53489;
+			} addPoint: $ORAWaveIndexAssocObj_18;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_19
+			{
+				changeWavln: 510.348511;
+				changeIndex: 1.535729;
+			} addPoint: $ORAWaveIndexAssocObj_19;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_20
+			{
+				changeWavln: 499.845184;
+				changeIndex: 1.536685;
+			} addPoint: $ORAWaveIndexAssocObj_20;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_21
+			{
+				changeWavln: 490.083282;
+				changeIndex: 1.537626;
+			} addPoint: $ORAWaveIndexAssocObj_21;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_22
+			{
+				changeWavln: 480.312958;
+				changeIndex: 1.538622;
+			} addPoint: $ORAWaveIndexAssocObj_22;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_23
+			{
+				changeWavln: 469.78183;
+				changeIndex: 1.539761;
+			} addPoint: $ORAWaveIndexAssocObj_23;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_24
+			{
+				changeWavln: 459.994446;
+				changeIndex: 1.540885;
+			} addPoint: $ORAWaveIndexAssocObj_24;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_25
+			{
+				changeWavln: 450.199066;
+				changeIndex: 1.542079;
+			} addPoint: $ORAWaveIndexAssocObj_25;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_26
+			{
+				changeWavln: 439.641479;
+				changeIndex: 1.543448;
+			} addPoint: $ORAWaveIndexAssocObj_26;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_27
+			{
+				changeWavln: 429.830078;
+				changeIndex: 1.544805;
+			} addPoint: $ORAWaveIndexAssocObj_27;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_28
+			{
+				changeWavln: 420.011322;
+				changeIndex: 1.54625;
+			} addPoint: $ORAWaveIndexAssocObj_28;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_29
+			{
+				changeWavln: 410.185364;
+				changeIndex: 1.547791;
+			} addPoint: $ORAWaveIndexAssocObj_29;
+			$ORAWaveIndexAssocObj create -> $ORAWaveIndexAssocObj_30
+			{
+				changeWavln: 400.35257;
+				changeIndex: 1.549437;
+			} addPoint: $ORAWaveIndexAssocObj_30;
+		} restoreInterpolator: $ORAHartmannInterpolationObj_0;
+		$ORALinearInterpolationObj create -> $ORALinearInterpolationObj_0
+		{
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_0
+			{
+				setX: 400.35257;
+				setY: 1.549437;
+			} addPoint: $ORAXYAssociationObj_0;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_1
+			{
+				setX: 410.185364;
+				setY: 1.547791;
+			} addPoint: $ORAXYAssociationObj_1;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_2
+			{
+				setX: 420.011322;
+				setY: 1.54625;
+			} addPoint: $ORAXYAssociationObj_2;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_3
+			{
+				setX: 429.830078;
+				setY: 1.544805;
+			} addPoint: $ORAXYAssociationObj_3;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_4
+			{
+				setX: 439.641479;
+				setY: 1.543448;
+			} addPoint: $ORAXYAssociationObj_4;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_5
+			{
+				setX: 450.199066;
+				setY: 1.542079;
+			} addPoint: $ORAXYAssociationObj_5;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_6
+			{
+				setX: 459.994446;
+				setY: 1.540885;
+			} addPoint: $ORAXYAssociationObj_6;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_7
+			{
+				setX: 469.78183;
+				setY: 1.539761;
+			} addPoint: $ORAXYAssociationObj_7;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_8
+			{
+				setX: 480.312958;
+				setY: 1.538622;
+			} addPoint: $ORAXYAssociationObj_8;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_9
+			{
+				setX: 490.083282;
+				setY: 1.537626;
+			} addPoint: $ORAXYAssociationObj_9;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_10
+			{
+				setX: 499.845184;
+				setY: 1.536685;
+			} addPoint: $ORAXYAssociationObj_10;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_11
+			{
+				setX: 510.348511;
+				setY: 1.535729;
+			} addPoint: $ORAXYAssociationObj_11;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_12
+			{
+				setX: 520.092651;
+				setY: 1.53489;
+			} addPoint: $ORAXYAssociationObj_12;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_13
+			{
+				setX: 529.828186;
+				setY: 1.534095;
+			} addPoint: $ORAXYAssociationObj_13;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_14
+			{
+				setX: 540.302917;
+				setY: 1.533285;
+			} addPoint: $ORAXYAssociationObj_14;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_15
+			{
+				setX: 550.020386;
+				setY: 1.532572;
+			} addPoint: $ORAXYAssociationObj_15;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_16
+			{
+				setX: 559.729065;
+				setY: 1.531895;
+			} addPoint: $ORAXYAssociationObj_16;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_17
+			{
+				setX: 570.174866;
+				setY: 1.531203;
+			} addPoint: $ORAXYAssociationObj_17;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_18
+			{
+				setX: 579.865417;
+				setY: 1.530592;
+			} addPoint: $ORAXYAssociationObj_18;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_19
+			{
+				setX: 590.291626;
+				setY: 1.529967;
+			} addPoint: $ORAXYAssociationObj_19;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_20
+			{
+				setX: 599.964111;
+				setY: 1.529415;
+			} addPoint: $ORAXYAssociationObj_20;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_21
+			{
+				setX: 610.3709720000001;
+				setY: 1.528849;
+			} addPoint: $ORAXYAssociationObj_21;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_22
+			{
+				setX: 620.025513;
+				setY: 1.528348;
+			} addPoint: $ORAXYAssociationObj_22;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_23
+			{
+				setX: 629.671509;
+				setY: 1.52787;
+			} addPoint: $ORAXYAssociationObj_23;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_24
+			{
+				setX: 640.049988;
+				setY: 1.527378;
+			} addPoint: $ORAXYAssociationObj_24;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_25
+			{
+				setX: 649.678406;
+				setY: 1.526942;
+			} addPoint: $ORAXYAssociationObj_25;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_26
+			{
+				setX: 660.038147;
+				setY: 1.526493;
+			} addPoint: $ORAXYAssociationObj_26;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_27
+			{
+				setX: 669.6492919999999;
+				setY: 1.526094;
+			} addPoint: $ORAXYAssociationObj_27;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_28
+			{
+				setX: 679.99054;
+				setY: 1.525684;
+			} addPoint: $ORAXYAssociationObj_28;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_29
+			{
+				setX: 690.322388;
+				setY: 1.525291;
+			} addPoint: $ORAXYAssociationObj_29;
+			$ORAXYAssociationObj create -> $ORAXYAssociationObj_30
+			{
+				setX: 699.907898;
+				setY: 1.524942;
+			} addPoint: $ORAXYAssociationObj_30;
+		} restoreLinearInterpolator: $ORALinearInterpolationObj_0;
+		setUseHartmannInterpolation: "No";
+	} restoreIndexObj: $ORAInterpolatedIndexObj_0;
+restoreSerializedAbsorptionObj:
+ORAStartData;
+0000180000004f70746963616c44656e736974794162736f727074696f6e0100000000000000000000000000010100000001000000140000004f70746963616c2044656e7369747920446174610000000000010000000400010000000002000000010000000003000000000000000000000000003081400000000000000000
+ORAEndData;
+ORAReadForeignData;
+} ;

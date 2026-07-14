@@ -193,6 +193,10 @@ class SourceMixin:
         except Exception:
             return '"' + str(value).replace('\\', '\\\\').replace('\"', '\\"') + '"'
 
+    @staticmethod
+    def lt_command_literal(value: str) -> str:
+        return '"' + str(value).replace('"', "'") + '"'
+
     def surface_grid_apodizer_key(self, emitter_key: str, source_name: str, surface_name: str) -> str:
         grid_list, status = self.lt.DbList(emitter_key, "SURFACE_GRID_APODIZER", 0)
         if int(status) != 0:
@@ -366,6 +370,14 @@ class SourceMixin:
         rows = int(mesh_info["rows"])
         self._check(self.lt.DbSet(grid_key, "X_Dimension", cols, 0), f"Set {grid_key}.X_Dimension")
         self._check(self.lt.DbSet(grid_key, "Y_Dimension", rows, 0), f"Set {grid_key}.Y_Dimension")
+        bounds = (
+            ("MIN_X_BOUND", mesh_info["x_min"]),
+            ("MIN_Y_BOUND", mesh_info["y_min"]),
+            ("MAX_X_BOUND", mesh_info["x_max"]),
+            ("MAX_Y_BOUND", mesh_info["y_max"]),
+        )
+        for field, value in bounds:
+            self._warn_if_failed(self.lt.DbSet(grid_key, field, float(value), 0, 0), f"Set {grid_key}.{field}")
         result = self.extended_ltapi().SetMeshData(grid_key, mesh_info["mesh"], cols, rows, "ValueAtUI")
         self._check(result, f"SetMeshData {grid_key} ValueAtUI")
         print(
@@ -378,6 +390,25 @@ class SourceMixin:
 
     def set_grid_apodizer_file_path(self, grid_key: str, grid_file: str, label: str) -> bool:
         file_path = str(Path(grid_file).expanduser().resolve())
+        object_command = r"\O" + self.lt_command_literal(grid_key)
+        load_command = "LoadFileName=" + self.lt_command_literal(file_path)
+        try:
+            self.lt.Cmd(object_command)
+            result = self.lt.Cmd(load_command)
+            self.lt.Cmd(r"\Q")
+        except Exception as exc:
+            print(f"Warning: Native LightTools grid-file import for {label} raised {exc}")
+        else:
+            try:
+                status = self._status_value(result)
+            except Exception:
+                status = 0 if str(result) == "ltStatusSuccess" else -1
+            if status == 0:
+                self.refresh_pointer()
+                print(f"Imported spatial grid file for {label} via native LoadFileName: {file_path}")
+                return True
+            print(f"Warning: Native LoadFileName for {label} failed, return code = {status}")
+
         mode_fields = (
             "Data Source",
             "DataSource",
@@ -446,7 +477,7 @@ class SourceMixin:
                 return True
             failures.append(f"{command}: failed")
 
-        print("Warning: LightTools native spatial-grid file import attempts failed: " + "; ".join(failures[:8]))
+        print("警告: LightTools 原生空间网格文件路径写入失败: " + "; ".join(failures[:8]))
         return False
 
     def import_surface_grid_file_to_mesh(
@@ -463,7 +494,12 @@ class SourceMixin:
         label = f"{source_name}.{surface_name}"
         if self.set_grid_apodizer_file_path(grid_key, str(file_path), label):
             return True
-        return self.import_surface_grid_mesh_data(grid_key, str(file_path), label)
+        raise RuntimeError(
+            f"无法通过 LightTools 原生文件路径接口导入空间网格文件: {file_path}. "
+            "已确认 LTAPI.SetMeshData 不适用于发光面的 SurfaceGridApodizer："
+            "虽然接口返回成功，但 LightTools 内部网格数据仍为 0，效果与手动导入文件不同。"
+            "请先在 LightTools 中手动导入该 txt，或提供一次 LightTools 脚本录制结果以便接入真正的原生导入命令。"
+        )
 
     def configure_source_spatial_grid(self, source_name: str, grid_file: str = "", surface_name: str = "RightSurface") -> bool:
         preferred_key = self.source_surface_emitter_key(source_name, surface_name)
@@ -655,10 +691,10 @@ class SourceMixin:
             required = [wavelength for _name, wavelength in RGB_SOURCE_TEMPLATES]
             missing = [value for value in required if not any(abs(value - item) < 1e-6 for item in values)]
             if missing:
-                return f"; source spectra set, spectral table missing: {', '.join(f'{item:g}nm' for item in missing)}"
-            return "; source spectra set: Red 610nm, Green 510nm, Blue 470nm"
+                return f"; 光源光谱已设置，但全局波长表缺少: {', '.join(f'{item:g}nm' for item in missing)}"
+            return "; 光源光谱已设置: Red 610nm, Green 510nm, Blue 470nm"
         except Exception as exc:
-            return f"; wavelength check skipped: {exc}"
+            return f"; 已跳过波长检查: {exc}"
 
     def source_raytraceable_state(self, source_name: str) -> str:
         source_key = self.source_named_key(source_name)

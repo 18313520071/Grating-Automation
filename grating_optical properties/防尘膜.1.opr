@@ -1,0 +1,27 @@
+#ORACAD Database File - Version 8.1
+#LightTools 9.0.0 
+#Build: 2020.02.21.1640.20174983 [x64]
+$OpticalProperties create -> $OpticalProperties_0
+{
+	setName: "防尘版";
+	$ORAColorComponentObj create -> $ORAColorComponentObj_0
+	{
+		setRed: 117;
+		setGreen: 227;
+		setBlue: 47;
+		setAlpha: 0.600000023841858;
+		setShininess: 85.33376312255859;
+	} restoreColorComponent: $ORAColorComponentObj_0;
+	$ORAAmplDirOpticalPropertiesObj create -> $ORAAmplDirOpticalPropertiesObj_0
+	{
+		$ORARTRayAmplitudeObj create -> $ORARTRayAmplitudeObj_0
+		{
+			setReflectance: 0.5;
+			setTransmittance: 0.5;
+		} setAmplitude: $ORARTRayAmplitudeObj_0;
+		$ORASpecularRayDirectionObj create -> $ORASpecularRayDirectionObj_0
+		{
+			setRefractMode: "Split";
+		} setDirection: $ORASpecularRayDirectionObj_0;
+	} restoreProperty: $ORAAmplDirOpticalPropertiesObj_0;
+} ;

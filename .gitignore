@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+
+.grating_gui_parameters.json
+LightToolsCrash.log
+screen_debug.png
+
+generated_lighttools_spectra/
+generated_stereo_fusion/
+grating_automation/generated_lighttools_spectra/
+lighttools_script_records/
+
+input/
+output/
+
+.codex/
+.mcp.json

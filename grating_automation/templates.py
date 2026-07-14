@@ -21,6 +21,7 @@ GRATING_TEXTURE_ZONE = "Texture"
 GRATING_TRIM_MARGIN_PITCHES = 4.0
 DEFAULT_NUMERIC_PARAMETERS = [
     ("sc", 1.0012, "pitch宽度调制系数", ""),
+    ("numberofpixel", 8, "融合图周期像素数", ""),
     ("lenthofpixel", 0.1536, "0.0192*8(pitch基本宽度 子像素宽度*数量）", ""),
     ("H_CF", 0.5, "CF_Class厚度", "各层厚度"),
     ("H_POL", 0.117, "POL厚度", "各层厚度"),
@@ -34,8 +35,6 @@ DEFAULT_NUMERIC_PARAMETERS = [
     ("LCD_Y", 62.208, "LCDAA区宽度", "LCD规格"),
     ("subpix_x", 0.0192, "子像素x向长度", "LCD规格"),
     ("subpix_y", 0.0576, "子像素y向长度", "LCD规格"),
-    ("resolution_x", 5760, "横向像素数*3(x向子像素数量)", "LCD规格"),
-    ("resolution_y", 1080, "纵向像素数(y向子像素数量)", "LCD规格"),
 ]
 
 # BEGIN GENERATED PARAMETER TEMPLATES
@@ -58,6 +57,12 @@ DEFAULT_NUMERIC_PARAMETER_TEMPLATES: list[NumericParameterTemplate] = [
         name='numberofsubpixel',
         value=8.0,
         description='一个周期的子像素数量',
+    ),
+    NumericParameterTemplate(
+        group_path=(),
+        name='numberofpixel',
+        value=8.0,
+        description='融合图周期像素数',
     ),
     NumericParameterTemplate(
         group_path=('各层厚度',),
@@ -126,18 +131,6 @@ DEFAULT_NUMERIC_PARAMETER_TEMPLATES: list[NumericParameterTemplate] = [
         description='子像素y向长度',
     ),
     NumericParameterTemplate(
-        group_path=('LCD规格',),
-        name='resolution_x',
-        value=5760.0,
-        description='横向像素数*3(x向子像素数量)',
-    ),
-    NumericParameterTemplate(
-        group_path=('LCD规格',),
-        name='resolution_y',
-        value=1080.0,
-        description='纵向像素数(y向子像素数量)',
-    ),
-    NumericParameterTemplate(
         group_path=('各层厚度',),
         name='H_basal',
         value=0.2,
@@ -156,6 +149,18 @@ DEFAULT_EXPRESSION_TEMPLATES: list[ExpressionTemplate] = [
         name='lenthofpixel',
         expression='numberofsubpixel*subpix_x',
         description='一个周期宽度',
+    ),
+    ExpressionTemplate(
+        group_path=('LCD规格',),
+        name='resolution_x',
+        expression='LCD_X/subpix_x',
+        description='横向像素数*3(x向子像素数量)',
+    ),
+    ExpressionTemplate(
+        group_path=('LCD规格',),
+        name='resolution_y',
+        expression='LCD_Y/subpix_y',
+        description='纵向像素数(y向子像素数量)',
     ),
 ]
 # END GENERATED PARAMETER TEMPLATES

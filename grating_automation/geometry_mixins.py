@@ -266,6 +266,8 @@ class GeometryMixin:
         layers: list[LayerParams],
         grating: GratingParams,
         clear_existing: bool = True,
+        numeric_parameter_values: dict[str, float] | None = None,
+        expression_parameter_values: dict[str, str] | None = None,
     ) -> LCDGratingModel:
         self.start_lighttools()
         if not self.has_model or clear_existing:
@@ -288,7 +290,12 @@ class GeometryMixin:
             for index, layer in enumerate(layers)
         }
         self.current_grating = replace(grating)
-        self.publish_parameter_controls(layers, grating)
+        self.publish_parameter_controls(
+            layers,
+            grating,
+            numeric_parameter_values=numeric_parameter_values,
+            expression_parameter_values=expression_parameter_values,
+        )
         self.repaint()
         self.message("Python created LCD grating model and parameter controls.")
         return LCDGratingModel(layers=layer_names, grating=grating_name)

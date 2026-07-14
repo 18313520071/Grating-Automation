@@ -709,14 +709,36 @@ class ParametricControlMixin:
             data_access,
         )
 
-    def publish_parameter_controls(self, layers: list[LayerParams], grating: GratingParams) -> None:
+    def publish_parameter_controls(
+        self,
+        layers: list[LayerParams],
+        grating: GratingParams,
+        numeric_parameter_values: dict[str, float] | None = None,
+        expression_parameter_values: dict[str, str] | None = None,
+    ) -> None:
+        numeric_parameter_values = numeric_parameter_values or {}
+        expression_parameter_values = expression_parameter_values or {}
         if DEFAULT_EXPRESSION_GROUP_TEMPLATES:
             self.publish_expression_group_templates(DEFAULT_EXPRESSION_GROUP_TEMPLATES)
         if DEFAULT_NUMERIC_PARAMETER_TEMPLATES or DEFAULT_EXPRESSION_TEMPLATES:
-            self.publish_parameter_templates(DEFAULT_NUMERIC_PARAMETER_TEMPLATES, DEFAULT_EXPRESSION_TEMPLATES)
+            numeric_templates = [
+                replace(template, value=float(numeric_parameter_values[template.name]))
+                if template.name in numeric_parameter_values
+                else template
+                for template in DEFAULT_NUMERIC_PARAMETER_TEMPLATES
+            ]
+            expression_templates = [
+                replace(template, expression=str(expression_parameter_values[template.name]))
+                if template.name in expression_parameter_values
+                else template
+                for template in DEFAULT_EXPRESSION_TEMPLATES
+            ]
+            self.publish_parameter_templates(numeric_templates, expression_templates)
         else:
             self.publish_parametric_expressions()
             self.publish_numeric_parameters()
+            if numeric_parameter_values or expression_parameter_values:
+                self.apply_parameter_control_values(numeric_parameter_values, expression_parameter_values)
         string_values: dict[str, str] = {
             "LCD_GRATING_MATERIAL": grating.material,
         }
